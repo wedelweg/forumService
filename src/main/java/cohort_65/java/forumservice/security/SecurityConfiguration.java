@@ -19,10 +19,24 @@ public class SecurityConfiguration {
         http.csrf(csrf -> csrf.disable());
         http.authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/account/register").permitAll()
-                .requestMatchers(HttpMethod.DELETE,"/account/user/{login}")
-                    .access(new WebExpressionAuthorizationManager(
+
+                .requestMatchers(HttpMethod.DELETE, "/account/user/{login}")
+                .access(new WebExpressionAuthorizationManager(
                         "hasRole('ADMIN') or authentication.name == #login"))
-                .anyRequest().authenticated());
+
+                .requestMatchers(HttpMethod.PUT, "/account/user/{login}/role/{role}")
+                .hasRole("ADMIN")
+
+                .requestMatchers(HttpMethod.PUT, "/account/password")
+                .access(new WebExpressionAuthorizationManager(
+                        "authentication.name == #login"))
+
+                .requestMatchers(HttpMethod.GET, "/account/user/{login}")
+                .access(new WebExpressionAuthorizationManager(
+                        "authentication.name == #login"))
+
+                .anyRequest().authenticated()
+        );
         return http.build();
     }
 }
