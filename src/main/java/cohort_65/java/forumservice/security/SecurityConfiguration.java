@@ -18,22 +18,42 @@ public class SecurityConfiguration {
         http.httpBasic(Customizer.withDefaults());
         http.csrf(csrf -> csrf.disable());
         http.authorizeHttpRequests(authorize -> authorize
-                .requestMatchers("/account/register").permitAll()
 
+                .requestMatchers("/account/register").permitAll()
+                .requestMatchers(HttpMethod.POST, "/login").authenticated()
                 .requestMatchers(HttpMethod.DELETE, "/account/user/{login}")
                 .access(new WebExpressionAuthorizationManager(
                         "hasRole('ADMIN') or authentication.name == #login"))
-
+                .requestMatchers(HttpMethod.PUT, "/account/user/{login}")
+                .access(new WebExpressionAuthorizationManager(
+                        "authentication.name == #login"))
                 .requestMatchers(HttpMethod.PUT, "/account/user/{login}/role/{role}")
                 .hasRole("ADMIN")
-
+                .requestMatchers(HttpMethod.DELETE, "/account/user/{login}/role/{role}")
+                .hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/account/password")
                 .access(new WebExpressionAuthorizationManager(
                         "authentication.name == #login"))
+                .requestMatchers(HttpMethod.GET, "/account/user/{login}").authenticated()
 
-                .requestMatchers(HttpMethod.GET, "/account/user/{login}")
+                .requestMatchers(HttpMethod.POST, "/post/{author}")
                 .access(new WebExpressionAuthorizationManager(
-                        "authentication.name == #login"))
+                        "authentication.name == #author"))
+                .requestMatchers(HttpMethod.GET, "/post/{id}")
+                .authenticated()
+                .requestMatchers(HttpMethod.DELETE, "/post/{id}")
+                .access(new WebExpressionAuthorizationManager(
+                        "authentication.name == #author or hasRole('MODERATOR')"))
+                .requestMatchers(HttpMethod.PUT, "/post/{id}")
+                .access(new WebExpressionAuthorizationManager(
+                        "authentication.name == #author"))
+                .requestMatchers(HttpMethod.PUT, "/post/{id}/like")
+                .authenticated()
+                .requestMatchers(HttpMethod.PUT, "/post/{id}/comment/{author}")
+                .access(new WebExpressionAuthorizationManager(
+                        "authentication.name == #author"))
+                .requestMatchers(HttpMethod.POST, "/posts/**").permitAll()
+                .requestMatchers(HttpMethod.GET, "/posts/**").permitAll()
 
                 .anyRequest().authenticated()
         );
