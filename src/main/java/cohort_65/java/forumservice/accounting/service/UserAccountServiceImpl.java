@@ -4,8 +4,6 @@ import cohort_65.java.forumservice.accounting.dao.UserAccountRepository;
 import cohort_65.java.forumservice.accounting.dto.UserDto;
 import cohort_65.java.forumservice.accounting.dto.UserRegisterDto;
 import cohort_65.java.forumservice.accounting.dto.UserUpdateDto;
-import cohort_65.java.forumservice.accounting.dto.exception.UserExistsException;
-import cohort_65.java.forumservice.accounting.dto.exception.UserNotFoundException;
 import cohort_65.java.forumservice.accounting.model.UserAccount;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
@@ -16,20 +14,14 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class UserAccountServiceImpl implements UserAccountService {
 
-    final UserAccountRepository userAccountRepository;
-    final ModelMapper modelMapper;
-    final PasswordEncoder passwordEncoder;
+    private final UserAccountRepository userAccountRepository;
+    private final ModelMapper modelMapper;
+    private final PasswordEncoder passwordEncoder;
 
     @Override
     public UserDto register(UserRegisterDto userRegisterDto) {
-        if (userAccountRepository.existsById(userRegisterDto.getLogin())) {
-            throw new UserExistsException();
-        }
         UserAccount userAccount = modelMapper.map(userRegisterDto, UserAccount.class);
-        
-        String password = passwordEncoder.encode(userAccount.getPassword());
-        userAccount.setPassword(password);
-
+        userAccount.setPassword(passwordEncoder.encode(userRegisterDto.getPassword()));
         userAccount = userAccountRepository.save(userAccount);
         return modelMapper.map(userAccount, UserDto.class);
     }
@@ -37,14 +29,14 @@ public class UserAccountServiceImpl implements UserAccountService {
     @Override
     public UserDto getUserByLogin(String login) {
         UserAccount userAccount = userAccountRepository.findById(login)
-                .orElseThrow(UserNotFoundException::new);
+                .orElseThrow(() -> new RuntimeException("User not found: " + login));
         return modelMapper.map(userAccount, UserDto.class);
     }
 
     @Override
     public UserDto removeUserByLogin(String login) {
         UserAccount userAccount = userAccountRepository.findById(login)
-                .orElseThrow(UserNotFoundException::new);
+                .orElseThrow(() -> new RuntimeException("User not found: " + login));
         userAccountRepository.delete(userAccount);
         return modelMapper.map(userAccount, UserDto.class);
     }
@@ -52,13 +44,15 @@ public class UserAccountServiceImpl implements UserAccountService {
     @Override
     public UserDto updateUserByLogin(String login, UserUpdateDto userUpdateDto) {
         UserAccount userAccount = userAccountRepository.findById(login)
-                .orElseThrow(UserNotFoundException::new);
-        if (userUpdateDto.getLastName() != null) {
-            userAccount.setLastName(userUpdateDto.getLastName());
-        }
+                .orElseThrow(() -> new RuntimeException("User not found: " + login));
+
         if (userUpdateDto.getFirstName() != null) {
             userAccount.setFirstName(userUpdateDto.getFirstName());
         }
+        if (userUpdateDto.getLastName() != null) {
+            userAccount.setLastName(userUpdateDto.getLastName());
+        }
+
         userAccount = userAccountRepository.save(userAccount);
         return modelMapper.map(userAccount, UserDto.class);
     }
@@ -66,9 +60,24 @@ public class UserAccountServiceImpl implements UserAccountService {
     @Override
     public UserDto changeRoleForUser(String login, String role, boolean isAddRole) {
         UserAccount userAccount = userAccountRepository.findById(login)
-                .orElseThrow(UserNotFoundException::new);
-        boolean res = isAddRole ? userAccount.addRole(role) : userAccount.removeRole(role);
-        if (res) userAccount = userAccountRepository.save(userAccount);
+                .orElseThrow(() -> new RuntimeException("User not found: " + login));
+
+        if (isAddRole) {
+            userAccount.addRole(role);
+        } else {
+            userAccount.removeRole(role);
+        }
+
+        userAccount = userAccountRepository.save(userAccount);
         return modelMapper.map(userAccount, UserDto.class);
+    }
+
+    @Override
+    public void changePassword(String login, String newPassword) {
+        UserAccount userAccount = userAccountRepository.findById(login)
+                .orElseThrow(() -> new RuntimeException("User not found: " + login));
+
+        userAccount.setPassword(passwordEncoder.encode(newPassword));
+        userAccountRepository.save(userAccount);
     }
 }

@@ -5,6 +5,7 @@ import cohort_65.java.forumservice.accounting.dto.UserRegisterDto;
 import cohort_65.java.forumservice.accounting.dto.UserUpdateDto;
 import cohort_65.java.forumservice.accounting.service.UserAccountService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -14,7 +15,7 @@ import java.security.Principal;
 @RequestMapping("/account")
 public class UserAccountController {
 
-    final UserAccountService userAccountService;
+    private final UserAccountService userAccountService;
 
     @PostMapping("/register")
     public UserDto register(@RequestBody UserRegisterDto userRegisterDto) {
@@ -39,18 +40,26 @@ public class UserAccountController {
 
     @PutMapping("/user/{login}/role/{role}")
     public UserDto addRoleForUser(@PathVariable String login,
-                                     @PathVariable String role) {
+                                  @PathVariable String role) {
         return userAccountService.changeRoleForUser(login, role,true);
     }
 
     @DeleteMapping("/user/{login}/role/{role}")
     public UserDto removeRoleForUser(@PathVariable String login,
-                                  @PathVariable String role) {
+                                     @PathVariable String role) {
         return userAccountService.changeRoleForUser(login, role,false);
     }
 
     @PostMapping("/login")
     public UserDto login(Principal principal) {
         return userAccountService.getUserByLogin(principal.getName());
+    }
+
+    // 🔹 смена пароля текущим пользователем
+    @PutMapping("/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updatePassword(Principal principal,
+                               @RequestHeader("newPassword") String newPassword) {
+        userAccountService.changePassword(principal.getName(), newPassword);
     }
 }
