@@ -25,6 +25,7 @@ public class TokenService {
         this.refreshKey = Keys.hmacShaKeyFor(Decoders.BASE64.decode(refreshPhrase));
     }
 
+    // ------------------- GENERATION -------------------
     public String generateAccessToken(String username) {
         Date now = new Date();
         Date expirationDate = new Date(now.getTime() + 1000 * 60 * 60); // 1 час
@@ -38,7 +39,7 @@ public class TokenService {
 
     public String generateRefreshToken(String username) {
         Date now = new Date();
-        Date expirationDate = new Date(now.getTime() + 1000 * 60 * 60 * 24); // 24 часа
+        Date expirationDate = new Date(now.getTime() + 1000 * 60 * 60 * 24 * 7); // 7 дней
 
         return Jwts.builder()
                 .subject(username)
@@ -47,6 +48,7 @@ public class TokenService {
                 .compact();
     }
 
+    // ------------------- VALIDATION -------------------
     public boolean validateAccessToken(String accessToken) {
         return validateToken(accessToken, accessKey);
     }
@@ -67,6 +69,7 @@ public class TokenService {
         }
     }
 
+    // ------------------- CLAIMS -------------------
     public Claims getAccessTokenClaims(String token) {
         return getClaims(token, accessKey);
     }
@@ -83,8 +86,8 @@ public class TokenService {
                 .getPayload();
     }
 
+    // ------------------- TOKEN FROM REQUEST -------------------
     public String getTokenFromRequest(HttpServletRequest request, String tokenParamName) {
-        // сначала пробуем куки
         Cookie[] cookies = request.getCookies();
         if (cookies != null) {
             for (Cookie cookie : cookies) {
@@ -93,12 +96,6 @@ public class TokenService {
                 }
             }
         }
-
-        String bearer = request.getHeader(tokenParamName);
-        if (bearer != null && !bearer.isBlank()) {
-            return bearer.trim();
-        }
-
         return null;
     }
 }
